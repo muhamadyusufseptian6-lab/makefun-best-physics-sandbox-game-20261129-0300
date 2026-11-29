@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MENARA GOYANG! — Sandbox Fisika Warung Pinggir Jurang</title>
+<style>
+  /* Warung pinggir jurang: kuning hangat, coklat kayu, merah bata. */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #2e2118;
+    font-family: "Trebuchet MS", Verdana, sans-serif;
+    color: #fff2cf;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  #topbar {
+    width: 1280px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 4px 6px;
+  }
+  #topbar h1 {
+    font-size: 26px;
+    letter-spacing: 1px;
+    color: #ffb020;
+    text-shadow: 2px 2px 0 #7a2d16;
+    white-space: nowrap;
+  }
+  #topbar .tagline {
+    font-size: 12px;
+    color: #e8d9b0;
+    font-style: italic;
+    white-space: nowrap;
+  }
+  .chip {
+    background: #4a3220;
+    border: 2px solid #8a5a28;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 13px;
+    font-weight: bold;
+    white-space: nowrap;
+  }
+  .chip b { color: #ffb020; }
+  #topbar .spacer { flex: 1; }
+  .mini-btn {
+    background: #5d6b7a;
+    color: #fff;
+    border: 2px solid #33404e;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .mini-btn:hover { background: #71808f; }
+  #stage { position: relative; width: 1280px; height: 720px; }
+  canvas {
+    display: block;
+    width: 1280px;
+    height: 720px;
+    background: #7ec8f2;
+    outline: 4px solid #5a3a22;
+    outline-offset: -4px;
+    border-radius: 6px;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  #hint {
+    width: 1280px;
+    padding: 8px 4px 0;
+    font-size: 14px;
+    color: #e8d9b0;
+    min-height: 22px;
+  }
+  #toolbar {
+    width: 1280px;
+    display: flex;
+    gap: 6px;
+    padding: 6px 4px 12px;
+    align-items: stretch;
+    flex-wrap: nowrap;
+  }
+  .tool-btn {
+    background: #c98f4e;
+    color: #2e1c0c;
+    border: 3px solid #8a5a28;
+    border-bottom-width: 5px;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .tool-btn:hover { background: #dda763; }
+  .tool-btn.active {
+    background: #ffb020;
+    border-color: #7a2d16;
+  }
+  .tool-btn .key {
+    display: inline-block;
+    background: rgba(0,0,0,0.25);
+    border-radius: 4px;
+    padding: 1px 6px;
+    margin-left: 6px;
+    font-size: 12px;
+  }
+  .action-btn {
+    background: #c65b3c;
+    color: #fff;
+    border: 3px solid #7a2d16;
+    border-bottom-width: 5px;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .action-btn:hover { background: #d96a48; }
+  .action-btn.quake { background: #e23b2e; border-color: #7a1410; font-size: 15px; }
+  .action-btn.quake:hover { background: #f04a3c; }
+  #toolbar .spacer { flex: 1; }
+  #help {
+    width: 1280px;
+    padding: 0 4px 18px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #cbb98f;
+  }
+  #help b { color: #ffb020; }
+</style>
+</head>
+<body>
+  <div id="topbar">
+    <h1>MENARA GOYANG!</h1>
+    <span class="tagline">sandbox fisika pinggir jurang</span>
+    <span class="spacer"></span>
+    <span class="chip" id="hud-height">Menara: <b>0,0 m</b></span>
+    <span class="chip" id="hud-jump">Lompatan: <b>0,0 m</b></span>
+    <span class="chip" id="hud-best">Rekor: <b>0,0 m</b></span>
+    <span class="chip" id="hud-parts">Part: 0/90</span>
+    <button class="mini-btn" id="btn-sound" title="M untuk bisu">Suara: Nyala</button>
+    <button class="mini-btn" id="btn-pause" title="P untuk jeda">Jeda</button>
+  </div>
+
+  <div id="stage">
+    <canvas id="game" width="1280" height="720"></canvas>
+  </div>
+
+  <div id="hint">Tarik papan untuk membangun menara. Tahan panah kanan untuk menjalankan mobil. Kalau ambruk, itu bukan salahmu — itu gravitasi.</div>
+
+  <div id="toolbar">
+    <button class="tool-btn active" data-part="plank">Papan<span class="key">1</span></button>
+    <button class="tool-btn" data-part="beam">Besi<span class="key">2</span></button>
+    <button class="tool-btn" data-part="wheel">Roda<span class="key">3</span></button>
+    <button class="tool-btn" data-part="spring">Pegas<span class="key">4</span></button>
+    <button class="tool-btn" data-part="rope">Tali<span class="key">5</span></button>
+    <button class="tool-btn" id="btn-erase">Hapus<span class="key">E</span></button>
+    <span class="spacer"></span>
+    <button class="action-btn" id="btn-wind">Angin: Mati</button>
+    <button class="action-btn" id="btn-clear">Bongkar<span class="key">R</span></button>
+    <button class="action-btn quake" id="btn-quake">GEMPA!<span class="key">Q</span></button>
+  </div>
+
+  <div id="help">
+    <b>Cara main:</b> pilih part di bawah, lalu tarik di layar untuk memasang. Papan &amp; balok: tarik dari satu titik ke titik lain.
+    Roda: klik — kalau dekat ujung papan, rodanya langsung dapat as. Pegas &amp; tali: tarik antar dua titik.
+    <b>Tujuan:</b> bangun menara setinggi mungkin di tanah kiri, lalu luncurkan kendaraan melewati jurang 5 meter di kanan.
+    <b>Tekan Q</b> untuk gempa, <b>W</b> untuk angin, <b>panah kiri/kanan</b> untuk menjalankan roda. Papan kayu bisa patah kalau ketarik terlalu keras — balok besi lebih kuat tapi lebih berat.
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
